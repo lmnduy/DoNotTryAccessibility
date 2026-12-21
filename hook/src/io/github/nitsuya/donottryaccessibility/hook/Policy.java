@@ -40,15 +40,23 @@ public final class Policy {
     }
 
     public static boolean shouldBlock(int uid) {
+        if (uid == Process.SYSTEM_UID || uid == Process.ROOT_UID) {
+            return false;
+        }
+        return shouldBlockPackage(packageForUid(uid));
+    }
+
+    /**
+     * Resolve the caller from the AttributionSource in ContentProvider.Transport
+     * when available.  After the original settings-provider call returns, the
+     * binder calling identity is not guaranteed to still be the app's uid.
+     */
+    public static boolean shouldBlockPackage(String pkg) {
         Config config = Config.get();
         if (!config.enabled || !config.hideAccessibility) {
             return false;
         }
-        if (uid == Process.SYSTEM_UID || uid == Process.ROOT_UID) {
-            return false;
-        }
-        String pkg = packageForUid(uid);
-        if (pkg == null) {
+        if (pkg == null || pkg.isEmpty()) {
             return false;
         }
         if (HookConfig.MANAGER_PACKAGE.equals(pkg) || "android".equals(pkg)

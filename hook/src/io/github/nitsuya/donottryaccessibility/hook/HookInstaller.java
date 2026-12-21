@@ -1,5 +1,6 @@
 package io.github.nitsuya.donottryaccessibility.hook;
 
+import android.content.AttributionSource;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.net.Uri;
@@ -242,8 +243,7 @@ public final class HookInstaller {
                         if (!"secure".equals(segments.get(0))) {
                             return;
                         }
-                        int uid = Binder.getCallingUid();
-                        if (!Policy.shouldBlock(uid)) {
+                        if (!isBlockedCaller(args)) {
                             return;
                         }
                         String[] projection = uriIndex + 1 < args.length
@@ -325,6 +325,16 @@ public final class HookInstaller {
         }
     }
 
+    private static boolean isBlockedCaller(Object[] args) {
+        if (args.length > 0 && args[0] instanceof AttributionSource) {
+            String pkg = ((AttributionSource) args[0]).getPackageName();
+            if (pkg != null) {
+                return Policy.shouldBlockPackage(pkg);
+            }
+        }
+        return Policy.shouldBlock(Binder.getCallingUid());
+    }
+
     private static void installContentProviderTransport(ClassLoader loader) {
         try {
             Class<?> clazz = Class.forName("android.content.ContentProvider$Transport", false, loader);
@@ -382,8 +392,7 @@ public final class HookInstaller {
                         } else {
                             return;
                         }
-                        int uid = Binder.getCallingUid();
-                        if (!Policy.shouldBlock(uid)) {
+                        if (!isBlockedCaller(args)) {
                             return;
                         }
                         bundle.putString(VALUE, fakeValue);
