@@ -23,10 +23,12 @@
 
 - `AccessibilityManagerService#addClient` 返回 `0`，应用侧 `AccessibilityManager` 保持“未启用”；
 - `getEnabledAccessibilityServiceList` 返回空列表；
-- `getInstalledAccessibilityServiceList` 返回空 `ParceledListSlice`；
-- `ContentProvider.Transport#call` 拦截 `settings` 的 `GET_secure`：
-  - `enabled_accessibility_services` → `""`
+- `getInstalledAccessibilityServiceList` 每次返回新的空 `ParceledListSlice`（不能复用同一个 slice，否则 AIDL 会报 “Can't Parcel a ParceledListSlice more than once”）；
+- `ContentProvider.Transport#call` / `#query` 拦截 `settings` 的 secure 参数：
+  - `enabled_accessibility_services` → `null`
+  - `accessibility_shortcut_target_service` → `null`
   - `accessibility_enabled` → `"0"`
+  - `touch_exploration_enabled` → `"0"`
 
 ### 不隐藏 USB 调试 / ADB
 
