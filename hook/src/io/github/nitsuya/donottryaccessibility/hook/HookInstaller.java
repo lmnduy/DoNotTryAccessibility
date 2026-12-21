@@ -50,7 +50,6 @@ public final class HookInstaller {
         }
         installAccessibilityManagerService(loader);
         installContentProviderTransport(loader);
-        installContentProviderQuery(loader);
     }
 
     private static void installAccessibilityManagerService(ClassLoader loader) {
