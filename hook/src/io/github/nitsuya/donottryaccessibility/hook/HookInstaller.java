@@ -71,6 +71,9 @@ public final class HookInstaller {
                 } else if ("getInstalledAccessibilityServiceList".equals(method.getName())
                         && params.length == 1 && params[0] == int.class) {
                     hookInstalledList(method);
+                } else if ("removeClient".equals(method.getName())
+                        && params.length == 2 && params[1] == int.class) {
+                    hookRemoveClient(method);
                 }
             }
         } catch (Throwable t) {
@@ -95,6 +98,36 @@ public final class HookInstaller {
                         }
                     } catch (Throwable t) {
                         Logx.w("addClient hook failed", t);
+                    } finally {
+                        Policy.exitHook();
+                    }
+                }
+            }, false);
+            HOOKS.add(unhook);
+            Logx.i("hooked " + method);
+        } catch (Throwable t) {
+            Logx.e("cannot hook " + method, t);
+        }
+    }
+
+    private static void hookRemoveClient(Method method) {
+        try {
+            MethodHook.Unhook unhook = Pine.hook(method, new MethodHook() {
+                @Override
+                public void afterCall(Pine.CallFrame callFrame) {
+                    if (!Policy.enterHook()) {
+                        return;
+                    }
+                    try {
+                        int uid = Binder.getCallingUid();
+                        if (Policy.shouldBlock(uid)) {
+                            // HMA-OSS reports true for a spoofed client too.  Leaving the
+                            // original false makes addClient(0) + removeClient(false) look
+                            // like a denied accessibility state instead of a normal client.
+                            callFrame.setResult(Boolean.TRUE);
+                        }
+                    } catch (Throwable t) {
+                        Logx.w("removeClient hook failed", t);
                     } finally {
                         Policy.exitHook();
                     }
